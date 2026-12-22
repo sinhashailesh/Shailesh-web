@@ -1,0 +1,19 @@
+---
+import { formatIST, toISOTimestamp } from '../utils/dates';
+
+interface Props {
+  publishedAt: Date;
+  updatedAt?: Date;
+}
+
+const { publishedAt, updatedAt } = Astro.props;
+---
+
+<div class="timestamp">
+  <time datetime={toISOTimestamp(publishedAt)}>{formatIST(publishedAt)}</time>
+  {updatedAt && (
+    <span class="timestamp-updated">
+      Updated <time datetime={toISOTimestamp(updatedAt)}>{formatIST(updatedAt)}</time>
+    </span>
+  )}
+</div>

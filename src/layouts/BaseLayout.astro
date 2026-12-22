@@ -1,0 +1,106 @@
+---
+import '../styles/global.css';
+import ContactLinks from '../components/ContactLinks.astro';
+import { siteSettings } from '../utils/site';
+import { withBase, absoluteUrl } from '../utils/urls';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: 'en' | 'hi';
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
+  canonicalPath?: string;
+}
+
+const {
+  title,
+  description = siteSettings.bio,
+  lang = 'en',
+  ogType = 'website',
+  ogImage,
+  publishedTime,
+  modifiedTime,
+  canonicalPath = Astro.url.pathname,
+} = Astro.props;
+
+const pageTitle = title ? `${title} — ${siteSettings.siteTitle}` : siteSettings.siteTitle;
+const canonicalUrl = absoluteUrl(canonicalPath);
+const ogImageUrl = ogImage ? absoluteUrl(ogImage) : undefined;
+
+const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const homeHref = withBase('/');
+const mediaHref = withBase('/media/');
+const aboutHref = withBase('/about/');
+const rssHref = withBase('/rss.xml');
+
+const isHome = currentPath === homeHref.replace(/\/$/, '') || currentPath === `${homeHref.replace(/\/$/, '')}/`;
+const isWriting = isHome || currentPath.includes('/posts/');
+const isMedia = currentPath.endsWith('/media');
+const isAbout = currentPath.endsWith('/about');
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={siteSettings.siteTitle}
+      href={rssHref}
+    />
+
+    <!-- Link previews (Open Graph & card metadata) -->
+    <meta property="og:site_name" content={siteSettings.siteTitle} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title || siteSettings.siteTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={lang === 'hi' ? 'hi_IN' : 'en_IN'} />
+    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+
+    <meta name="twitter:card" content={ogImageUrl ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title || siteSettings.siteTitle} />
+    <meta name="twitter:description" content={description} />
+    {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="page-shell">
+      <header class="site-header">
+        <nav class="site-nav" aria-label="Primary navigation">
+          {!isHome ? (
+            <a class="site-nav-brand" href={homeHref}>{siteSettings.name}</a>
+          ) : (
+            <span class="site-nav-brand" aria-hidden="true"></span>
+          )}
+          <div class="site-nav-links">
+            <a href={homeHref} aria-current={isWriting ? 'page' : undefined}>Writing</a>
+            <a href={mediaHref} aria-current={isMedia ? 'page' : undefined}>Media</a>
+            <a href={aboutHref} aria-current={isAbout ? 'page' : undefined}>About</a>
+          </div>
+        </nav>
+      </header>
+
+      <main id="main-content" tabindex="-1">
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <ContactLinks />
+        <a class="footer-note" href={rssHref}>RSS</a>
+      </footer>
+    </div>
+  </body>
+</html>

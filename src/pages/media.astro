@@ -1,0 +1,90 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Timestamp from '../components/Timestamp.astro';
+import { withBase, parseVideoEmbed, includeDrafts } from '../utils/urls';
+import { siteSettings } from '../utils/site';
+
+const showDrafts = includeDrafts();
+
+const mediaItems = (await getCollection('media'))
+  .filter((item) => showDrafts || !item.data.draft)
+  .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+---
+
+<BaseLayout
+  title="Media"
+  description={`Photos and videos by ${siteSettings.name}.`}
+  canonicalPath="/media/"
+>
+  {showDrafts && (
+    <div class="draft-banner" role="note">
+      Preview mode: draft media items are visible locally. They are excluded from the live site.
+    </div>
+  )}
+
+  <div class="page-heading-block">
+    <h1>Media</h1>
+    <p class="page-heading-desc">Photos and videos.</p>
+  </div>
+
+  {mediaItems.length === 0 ? (
+    <p class="empty-state">No media yet.</p>
+  ) : (
+    <ul class="media-list">
+      {mediaItems.map((item) => {
+        const embed =
+          item.data.mediaType === 'video' ? parseVideoEmbed(item.data.videoUrl) : null;
+        const imgSrc =
+          item.data.mediaType === 'photo' && item.data.image
+            ? withBase(item.data.image)
+            : undefined;
+
+        return (
+          <li class="media-item">
+            {item.data.draft && <div class="pinned-label">Draft</div>}
+
+            {imgSrc && (
+              <div class="media-frame">
+                <img
+                  src={imgSrc}
+                  alt={item.data.imageAlt || item.data.title}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            )}
+
+            {embed && (
+              <div class="media-frame video-embed">
+                <iframe
+                  src={embed.embedUrl}
+                  title={item.data.title}
+                  loading="lazy"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen
+                  referrerpolicy="strict-origin-when-cross-origin"
+                />
+              </div>
+            )}
+
+            {item.data.mediaType === 'video' && !embed && item.data.videoUrl && (
+              <p class="ui-text" style="font-size: 0.9rem; margin-bottom: 0.65rem;">
+                <a href={item.data.videoUrl} target="_blank" rel="noopener noreferrer">
+                  Watch video ↗
+                </a>
+              </p>
+            )}
+
+            <h2 class="media-title">{item.data.title}</h2>
+            <p class="media-description">{item.data.description}</p>
+            <Timestamp
+              publishedAt={item.data.publishedAt}
+              updatedAt={item.data.updatedAt}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</BaseLayout>

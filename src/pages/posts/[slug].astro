@@ -1,0 +1,113 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Timestamp from '../../components/Timestamp.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import { POST_TYPE_LABELS } from '../../utils/site';
+import { withBase, absoluteUrl, includeDrafts } from '../../utils/urls';
+import { toISOTimestamp } from '../../utils/dates';
+
+export async function getStaticPaths() {
+  const showDrafts = includeDrafts();
+  const posts = (await getCollection('posts')).filter(
+    (post) => showDrafts || !post.data.draft
+  );
+
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const hasMermaid = (post.body || '').includes('```mermaid');
+
+const canonicalPath = `/posts/${post.id}/`;
+const shareUrl = absoluteUrl(canonicalPath);
+const coverSrc = post.data.coverImage ? withBase(post.data.coverImage) : undefined;
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.summary}
+  lang={post.data.language}
+  ogType="article"
+  ogImage={post.data.coverImage}
+  publishedTime={toISOTimestamp(post.data.publishedAt)}
+  modifiedTime={post.data.updatedAt ? toISOTimestamp(post.data.updatedAt) : undefined}
+  canonicalPath={canonicalPath}
+>
+  <a class="back-link" href={withBase('/')}>← All writing</a>
+
+  {post.data.draft && (
+    <div class="draft-banner" role="note">
+      Draft preview — this post is hidden from the live site.
+    </div>
+  )}
+
+  <article lang={post.data.language}>
+    <header class="post-header">
+      <div class="post-header-meta">
+        <span>{POST_TYPE_LABELS[post.data.type]}</span>
+        <span aria-hidden="true">·</span>
+        <span>{post.data.topic}</span>
+      </div>
+
+      <h1 class="post-title">{post.data.title}</h1>
+      <p class="post-summary">{post.data.summary}</p>
+
+      <Timestamp
+        publishedAt={post.data.publishedAt}
+        updatedAt={post.data.updatedAt}
+      />
+    </header>
+
+    {coverSrc && (
+      <figure class="post-cover">
+        <img src={coverSrc} alt={post.data.coverAlt || post.data.title} />
+      </figure>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <ShareButtons title={post.data.title} url={shareUrl} />
+  </article>
+</BaseLayout>
+
+{hasMermaid && (
+  <script>
+    import mermaid from 'mermaid';
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        background: '#FFFFFF',
+        primaryColor: '#F7F9F9',
+        primaryTextColor: '#0F1419',
+        primaryBorderColor: '#1B3A6B',
+        lineColor: '#536471',
+        secondaryColor: '#F7F9F9',
+        tertiaryColor: '#FFFFFF',
+        fontFamily: "'Libre Franklin', 'Noto Serif Devanagari', sans-serif",
+        fontSize: '14px',
+      },
+    });
+
+    const nodes = document.querySelectorAll<HTMLElement>('[data-mermaid]');
+    nodes.forEach(async (el, idx) => {
+      const source = el.dataset.mermaid || '';
+      if (!source.trim()) return;
+      try {
+        const { svg } = await mermaid.render(`mermaid-svg-${idx}`, source);
+        el.innerHTML = svg;
+      } catch {
+        // Leave fallback preformatted diagram text if syntax is invalid.
+      }
+    });
+  </script>
+)}

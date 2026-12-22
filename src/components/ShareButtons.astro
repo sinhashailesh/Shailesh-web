@@ -1,0 +1,71 @@
+---
+interface Props {
+  title: string;
+  url: string;
+}
+
+const { title, url } = Astro.props;
+const encodedUrl = encodeURIComponent(url);
+const encodedText = encodeURIComponent(`${title} — ${url}`);
+const encodedTitleOnly = encodeURIComponent(title);
+
+const whatsappHref = `https://wa.me/?text=${encodedText}`;
+const xHref = `https://x.com/intent/post?text=${encodedTitleOnly}&url=${encodedUrl}`;
+const linkedinHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+---
+
+<section class="share-section" aria-label="Share this post">
+  <div class="share-label">Share</div>
+  <div class="share-pills">
+    <a class="pill-btn" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+      WhatsApp
+    </a>
+    <a class="pill-btn" href={xHref} target="_blank" rel="noopener noreferrer">
+      X
+    </a>
+    <a class="pill-btn" href={linkedinHref} target="_blank" rel="noopener noreferrer">
+      LinkedIn
+    </a>
+    <button
+      type="button"
+      class="pill-btn"
+      data-copy-link={url}
+      aria-label="Copy link to this post"
+    >
+      Copy link
+    </button>
+    <span class="copy-status" role="status" aria-live="polite"></span>
+  </div>
+</section>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-copy-link]');
+  const status = document.querySelector<HTMLElement>('.copy-status');
+
+  if (btn && status) {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.copyLink || window.location.href;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const input = document.createElement('textarea');
+          input.value = url;
+          input.setAttribute('readonly', '');
+          input.style.position = 'absolute';
+          input.style.left = '-9999px';
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          document.body.removeChild(input);
+        }
+        status.textContent = 'Link copied';
+        window.setTimeout(() => {
+          status.textContent = '';
+        }, 2500);
+      } catch {
+        status.textContent = 'Could not copy link';
+      }
+    });
+  }
+</script>

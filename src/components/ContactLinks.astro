@@ -1,0 +1,21 @@
+---
+import { getContactLinks } from '../utils/site';
+
+const links = getContactLinks();
+---
+
+{links.length > 0 && (
+  <ul class="contact-links" aria-label="Contact links">
+    {links.map((link) => (
+      <li>
+        <a
+          href={link.href}
+          target={link.external ? '_blank' : undefined}
+          rel={link.external ? 'noopener noreferrer' : undefined}
+        >
+          {link.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

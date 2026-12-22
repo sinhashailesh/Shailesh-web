@@ -1,0 +1,238 @@
+media:
+  input: public/uploads
+  output: /uploads
+
+content:
+  - name: posts
+    label: Writing
+    type: collection
+    path: src/content/posts
+    filename: "{year}-{month}-{day}-{primary}.md"
+    format: yaml-frontmatter
+    view:
+      fields: [title, topic, type, language, publishedAt, draft]
+      primary: title
+      sort: [publishedAt, title]
+      default:
+        sort: publishedAt
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: summary
+        label: Summary
+        type: text
+        required: true
+        description: Short summary shown on the Home timeline and in link previews.
+      - name: type
+        label: Type
+        type: select
+        required: true
+        default: essay
+        options:
+          values:
+            - { value: essay, label: Essay }
+            - { value: research, label: Research }
+            - { value: opinion, label: Opinion }
+      - name: topic
+        label: Topic
+        type: select
+        required: true
+        default: Business and economy
+        options:
+          values:
+            - Business and economy
+            - AI and tech
+            - Policy
+            - Geopolitics
+      - name: language
+        label: Language
+        type: select
+        required: true
+        default: en
+        options:
+          values:
+            - { value: en, label: English }
+            - { value: hi, label: Hindi }
+      - name: publishedAt
+        label: Publish time (IST)
+        type: date
+        required: true
+        description: Treated as Asia/Kolkata (IST). Format YYYY-MM-DDTHH:mm.
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+          step: 60
+      - name: updatedAt
+        label: Updated time (IST, optional)
+        type: date
+        required: false
+        default: ""
+        description: Leave empty unless you later update this post. Treated as Asia/Kolkata (IST).
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+          step: 60
+      - name: pinned
+        label: Pin to top of Home
+        type: boolean
+        default: false
+        description: Keep at most one post pinned.
+      - name: draft
+        label: Draft (hide from live site)
+        type: boolean
+        default: false
+      - name: coverImage
+        label: Optional cover image
+        type: image
+        required: false
+      - name: coverAlt
+        label: Cover image alt text
+        type: string
+        required: false
+        description: Short description of the cover image for accessibility.
+      - name: body
+        label: Content
+        type: rich-text
+        required: true
+        description: Supports headings, quotes, images with captions, tables, footnotes, ```mermaid diagrams, and ```chart CSV blocks.
+
+  - name: media
+    label: Media
+    type: collection
+    path: src/content/media
+    filename: "{year}-{month}-{day}-{primary}.md"
+    format: yaml-frontmatter
+    view:
+      fields: [title, mediaType, publishedAt, draft]
+      primary: title
+      sort: [publishedAt, title]
+      default:
+        sort: publishedAt
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: description
+        label: Description
+        type: text
+        required: true
+      - name: mediaType
+        label: Media type
+        type: select
+        required: true
+        default: photo
+        options:
+          values:
+            - { value: photo, label: Photo }
+            - { value: video, label: Video (embed by link) }
+      - name: image
+        label: Photo (if Photo)
+        type: image
+        required: false
+      - name: imageAlt
+        label: Photo alt text
+        type: string
+        required: false
+        description: Short description of the photo for screen readers.
+      - name: videoUrl
+        label: Video link (YouTube or Vimeo, if Video)
+        type: string
+        required: false
+        description: Paste a YouTube or Vimeo link. Do not upload large video files to the repo.
+      - name: publishedAt
+        label: Publish time (IST)
+        type: date
+        required: true
+        description: Treated as Asia/Kolkata (IST). Format YYYY-MM-DDTHH:mm.
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+          step: 60
+      - name: updatedAt
+        label: Updated time (IST, optional)
+        type: date
+        required: false
+        default: ""
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+          step: 60
+      - name: draft
+        label: Draft (hide from live site)
+        type: boolean
+        default: false
+
+  - name: about
+    label: About page
+    type: file
+    path: src/content/about/about.md
+    format: yaml-frontmatter
+    fields:
+      - name: name
+        label: Name
+        type: string
+        required: true
+      - name: photo
+        label: Profile photo (optional)
+        type: image
+        required: false
+      - name: photoAlt
+        label: Profile photo alt text
+        type: string
+        required: false
+      - name: bio
+        label: One-line bio
+        type: string
+        required: false
+      - name: location
+        label: Location
+        type: string
+        required: false
+      - name: education
+        label: Education
+        type: string
+        required: false
+      - name: body
+        label: About text
+        type: rich-text
+        required: true
+
+  - name: settings
+    label: Site settings
+    type: file
+    path: src/data/settings.json
+    format: json
+    fields:
+      - name: name
+        label: Display name
+        type: string
+        required: true
+      - name: siteTitle
+        label: Site title
+        type: string
+        required: true
+      - name: bio
+        label: One-line bio
+        type: string
+        required: true
+      - name: email
+        label: Email address (leave blank to hide)
+        type: string
+        required: false
+      - name: xUrl
+        label: X profile URL (leave blank to hide)
+        type: string
+        required: false
+      - name: linkedinUrl
+        label: LinkedIn profile URL (leave blank to hide)
+        type: string
+        required: false
+
+settings:
+  content:
+    merge: true

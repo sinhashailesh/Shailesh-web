@@ -1,0 +1,152 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatIST } from '../utils/dates';
+import { siteSettings, TOPICS, POST_TYPE_LABELS } from '../utils/site';
+import { withBase, includeDrafts } from '../utils/urls';
+
+const showDrafts = includeDrafts();
+
+const allPosts = (await getCollection('posts'))
+  .filter((post) => showDrafts || !post.data.draft)
+  .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+
+// Keep at most one pinned post at the top of Home
+const pinnedPost = allPosts.find((p) => p.data.pinned);
+const timelinePosts = pinnedPost
+  ? [pinnedPost, ...allPosts.filter((p) => p.id !== pinnedPost.id)]
+  : allPosts;
+
+const tabs = ['All', ...TOPICS] as const;
+---
+
+<BaseLayout description={siteSettings.bio} canonicalPath="/">
+  {showDrafts && (
+    <div class="draft-banner" role="note">
+      Preview mode: draft posts are visible locally. They are excluded from the live site.
+    </div>
+  )}
+
+  <section class="home-intro" aria-label="Introduction">
+    <h1 class="home-name">{siteSettings.name}</h1>
+    <p class="home-bio">{siteSettings.bio}</p>
+  </section>
+
+  <section aria-label="Writing">
+    <div class="tabs" role="tablist" aria-label="Filter writing by topic">
+      {tabs.map((tab, idx) => (
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          tabindex={idx === 0 ? 0 : -1}
+          data-topic-tab={tab}
+        >
+          {tab}
+        </button>
+      ))}
+    </div>
+
+    {timelinePosts.length === 0 ? (
+      <p class="empty-state">No posts yet.</p>
+    ) : (
+      <>
+        <ul class="post-list" id="post-list">
+          {timelinePosts.map((post) => {
+            const isPinned = pinnedPost?.id === post.id;
+            const postUrl = withBase(`/posts/${post.id}/`);
+            return (
+              <li
+                class="post-item"
+                data-topic={post.data.topic}
+                lang={post.data.language}
+              >
+                {isPinned && <div class="pinned-label">Pinned</div>}
+                <h2 class="post-item-title">
+                  <a href={postUrl}>{post.data.title}</a>
+                </h2>
+                <p class="post-item-summary">{post.data.summary}</p>
+                <div class="post-meta-row">
+                  <div class="post-meta-top">
+                    <time datetime={post.data.publishedAt.toISOString()}>
+                      {formatIST(post.data.publishedAt)}
+                    </time>
+                    <span aria-hidden="true">·</span>
+                    <span class="post-meta-tag">{POST_TYPE_LABELS[post.data.type]}</span>
+                    {post.data.draft && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span class="post-meta-tag">Draft</span>
+                      </>
+                    )}
+                  </div>
+                  {post.data.updatedAt && (
+                    <span class="timestamp-updated">
+                      Updated{' '}
+                      <time datetime={post.data.updatedAt.toISOString()}>
+                        {formatIST(post.data.updatedAt)}
+                      </time>
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="empty-state" id="topic-empty" hidden>
+          No posts in this topic yet.
+        </p>
+      </>
+    )}
+  </section>
+</BaseLayout>
+
+<script>
+  const tabButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-topic-tab]')
+  );
+  const postItems = Array.from(document.querySelectorAll<HTMLElement>('#post-list .post-item'));
+  const emptyTopicMsg = document.getElementById('topic-empty');
+
+  function activateTab(selectedBtn: HTMLButtonElement, moveFocus = false) {
+    const selectedTopic = selectedBtn.dataset.topicTab || 'All';
+
+    for (const btn of tabButtons) {
+      const isSelected = btn === selectedBtn;
+      btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      btn.setAttribute('tabindex', isSelected ? '0' : '-1');
+    }
+
+    if (moveFocus) selectedBtn.focus();
+
+    let visibleCount = 0;
+    for (const item of postItems) {
+      const matches = selectedTopic === 'All' || item.dataset.topic === selectedTopic;
+      item.hidden = !matches;
+      if (matches) visibleCount++;
+    }
+
+    if (emptyTopicMsg) {
+      emptyTopicMsg.hidden = visibleCount > 0;
+    }
+  }
+
+  for (let i = 0; i < tabButtons.length; i++) {
+    const btn = tabButtons[i];
+    btn.addEventListener('click', () => activateTab(btn, false));
+    btn.addEventListener('keydown', (event) => {
+      let nextIdx = -1;
+      if (event.key === 'ArrowRight') nextIdx = (i + 1) % tabButtons.length;
+      else if (event.key === 'ArrowLeft')
+        nextIdx = (i - 1 + tabButtons.length) % tabButtons.length;
+      else if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = tabButtons.length - 1;
+
+      if (nextIdx !== -1) {
+        event.preventDefault();
+        activateTab(tabButtons[nextIdx], true);
+      }
+    });
+  }
+</script>

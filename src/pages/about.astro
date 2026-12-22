@@ -1,0 +1,50 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import { siteSettings } from '../utils/site';
+import { withBase } from '../utils/urls';
+
+const aboutEntry = await getEntry('about', 'about');
+if (!aboutEntry) {
+  throw new Error('Missing src/content/about/about.md. Please restore the About file.');
+}
+
+const { Content } = await render(aboutEntry);
+const photoSrc = aboutEntry.data.photo ? withBase(aboutEntry.data.photo) : undefined;
+const bioLine = aboutEntry.data.bio || siteSettings.bio;
+---
+
+<BaseLayout
+  title="About"
+  description={bioLine}
+  canonicalPath="/about/"
+>
+  <header class="profile-header">
+    {photoSrc && (
+      <img
+        class="profile-avatar"
+        src={photoSrc}
+        alt={aboutEntry.data.photoAlt || aboutEntry.data.name}
+      />
+    )}
+    <h1 class="profile-name">{aboutEntry.data.name}</h1>
+    {bioLine && <p class="profile-bio">{bioLine}</p>}
+
+    {(aboutEntry.data.location || aboutEntry.data.education) && (
+      <div class="profile-meta">
+        {aboutEntry.data.location && <span>{aboutEntry.data.location}</span>}
+        {aboutEntry.data.education && <span>{aboutEntry.data.education}</span>}
+      </div>
+    )}
+  </header>
+
+  <div class="prose">
+    <Content />
+  </div>
+
+  <section class="about-contact" aria-label="Contact">
+    <div class="about-contact-label">Contact</div>
+    <ContactLinks />
+  </section>
+</BaseLayout>
